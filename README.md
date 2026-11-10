@@ -1,0 +1,96 @@
+# Unsupervised Industrial Defect Detection
+
+Convolutional autoencoder anomaly detection for one MVTec AD category. The model learns from fault-free training images only. At test time, a global mean squared reconstruction error gives an image-level anomaly score, and a blended SSIM dissimilarity plus absolute pixel residual produces a defect heatmap.
+
+## Project layout
+
+```text
+pyproject.toml                         Package metadata and dependencies
+README.md                              Setup, run, and submission instructions
+configs/default.yaml                  Reference experiment settings
+notebooks/                             Guided setup, training, evaluation notebooks
+src/industrial_anomaly/data.py         MVTec AD loading and normal-only split
+src/industrial_anomaly/model.py        Convolutional encoder/decoder
+src/industrial_anomaly/scoring.py      MSE image scores and SSIM residual maps
+src/industrial_anomaly/metrics.py      Image and pixel ROC-AUC / precision-recall
+src/industrial_anomaly/visualization.py Diagnostic panels and ROC figure
+src/industrial_anomaly/train.py        Training and normal-score calibration CLI
+src/industrial_anomaly/evaluate.py     Test evaluation and report generation CLI
+tests/                                 Unit tests for preprocessing, model, and metrics
+reports/bottle/                        Example metrics, predictions, plots, and panels
+```
+
+## Setup
+
+Use Python 3.10 or newer. Download the MVTec AD dataset from its official project page. If you have the `bottle` category as a `.tar.xz` archive, extract it from the project root with PowerShell:
+
+```powershell
+# Inspect the first paths to see whether the archive contains a top-level bottle/ folder.
+tar -tf "C:\path\to\bottle.tar.xz" | Select-Object -First 10
+
+# If the listing starts with bottle/, extract to the dataset root:
+New-Item -ItemType Directory -Force data\mvtec_anomaly_detection
+tar -xf "C:\path\to\bottle.tar.xz" -C data\mvtec_anomaly_detection
+```
+
+If the archive listing starts with `train/`, `test/`, and `ground_truth/` instead, extract into the category folder:
+
+```powershell
+New-Item -ItemType Directory -Force data\mvtec_anomaly_detection\bottle
+tar -xf "C:\path\to\bottle.tar.xz" -C data\mvtec_anomaly_detection\bottle
+```
+
+In either case, confirm the final layout includes `data\mvtec_anomaly_detection\bottle\train\good`, `data\mvtec_anomaly_detection\bottle\test`, and `data\mvtec_anomaly_detection\bottle\ground_truth`. Replace `C:\path\to\bottle.tar.xz` with the archive's actual path. Repeat for other categories if you plan to evaluate them. MVTec AD's own terms apply to the dataset; the download is not bundled here.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+```
+
+## Run the reference experiment
+
+The default category is `bottle`; choose any category directory present in your MVTec AD copy. Images are resized to 128 × 128 by default, and the size is configurable (must be divisible by 16). The threshold is calibrated at the selected upper quantile of held-out fault-free training images.
+
+```powershell
+anomaly-train --data-root data/mvtec_anomaly_detection --category bottle --epochs 100 --output checkpoints/bottle.pt
+anomaly-evaluate --data-root data/mvtec_anomaly_detection --checkpoint checkpoints/bottle.pt --report-dir reports/bottle
+```
+
+Without installing the package, run from the repository root with `python -m` and set `PYTHONPATH=src` in PowerShell:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m industrial_anomaly.train --category bottle --epochs 100 --output checkpoints/bottle.pt
+python -m industrial_anomaly.evaluate --checkpoint checkpoints/bottle.pt --report-dir reports/bottle
+```
+
+Training saves the best validation-MSE model and its threshold to the checkpoint. Evaluation writes `metrics.json`, `predictions.csv`, an image-level ROC curve, and input/heatmap/ground-truth panels under the report directory. Image-level ROC-AUC uses the image MSE score; pixel-level ROC-AUC and average precision use the localization maps. The threshold is selected using normal validation data only, not test labels.
+
+## Notebooks
+
+After installing the package from the project root, start Jupyter from the `notebooks` folder so the notebooks' relative data/checkpoint paths resolve correctly:
+
+```powershell
+Set-Location notebooks
+jupyter lab
+```
+
+Run `00_setup_and_data.ipynb`, then `01_train_autoencoder.ipynb`, and finally `02_evaluate_and_report.ipynb`. They use the same package code as the CLI so the implementation stays in one place. The notebooks include embedded outputs from the bottle run: dataset tables and preprocessing visuals, learning curves and reconstructions, test metrics, ROC/precision-recall plots, per-defect results, and error examples. Re-run cells to refresh outputs after changing the data or experiment. The training notebook reuses an existing checkpoint by default; set `RUN_TRAINING = True` to train again. Notebooks expect dependencies installed and the dataset extracted as described above.
+
+## Reproducibility and scope
+
+The split and initial seeds are fixed by default (`42`), and the checkpoint records experiment settings and epoch history. The proposal describes a single high-contrast category; this scaffold runs one category per checkpoint. For a fair project report, record the category, image size, training duration, device, threshold quantile, and dataset split counts alongside the generated metrics.
+
+## Tests
+
+From the project root, run the focused checks with:
+
+```powershell
+python -m pytest
+```
+
+## Submission packaging
+
+Include the source package, notebooks (their executed outputs are embedded), README, `pyproject.toml`, configuration, tests, and the `reports/bottle/` results. Do not include the `.venv/` environment or the raw `data/` folder. The trained checkpoint in `checkpoints/` is regenerable and is excluded by default; include it only if the instructor specifically requests model weights. Python cache and package build metadata are generated locally and should also be omitted.

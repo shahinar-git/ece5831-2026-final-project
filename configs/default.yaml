@@ -1,0 +1,10 @@
+# CLI overrides are available; this file documents the reference experiment.
+data_root: data/mvtec_anomaly_detection
+category: bottle
+image_size: 128
+batch_size: 32
+epochs: 100
+learning_rate: 0.001
+seed: 42
+threshold_quantile: 0.995
+ssim_weight: 0.5

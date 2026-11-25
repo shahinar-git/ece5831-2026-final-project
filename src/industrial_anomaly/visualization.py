@@ -13,10 +13,14 @@ def save_diagnostic_panels(outputs, destination, count=8):
     order = np.argsort(outputs["scores"])[::-1]
     for index, sample in enumerate(order[:count]):
         fig, axes = plt.subplots(1, 3, figsize=(10, 3.5), constrained_layout=True)
-        axes[0].imshow(outputs["images"][sample]); axes[0].set_title("Input")
-        axes[1].imshow(outputs["maps"][sample], cmap="inferno"); axes[1].set_title("SSIM + |residual|")
-        axes[2].imshow(outputs["masks"][sample], cmap="gray", vmin=0, vmax=1); axes[2].set_title("Ground truth")
-        for ax in axes: ax.axis("off")
+        axes[0].imshow(outputs["images"][sample])
+        axes[0].set_title("Original input")
+        axes[1].imshow(outputs["reconstructions"][sample])
+        axes[1].set_title("CAE reconstruction")
+        axes[2].imshow(outputs["maps"][sample], cmap="inferno")
+        axes[2].set_title("SSIM + absolute residual")
+        for ax in axes:
+            ax.axis("off")
         fig.suptitle(f"label={outputs['labels'][sample]}  score={outputs['scores'][sample]:.4f}")
         fig.savefig(destination / f"sample_{index:02d}.png", dpi=140)
         plt.close(fig)

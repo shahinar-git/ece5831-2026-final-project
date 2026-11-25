@@ -25,7 +25,7 @@ def seed_everything(seed: int) -> None:
 class MVTecDataset(Dataset):
     """Reads one MVTec AD category, optionally with its test masks."""
 
-    def __init__(self, root: str | Path, category: str, split: str, image_size: int = 128):
+    def __init__(self, root: str | Path, category: str, split: str, image_size: int = 256):
         if image_size <= 0 or image_size % 16:
             raise ValueError("image_size must be a positive multiple of 16 for the encoder/decoder")
         self.root = Path(root)
@@ -85,7 +85,7 @@ class MVTecDataset(Dataset):
         return {"image": image, "mask": mask, "label": torch.tensor(label), "path": str(image_path)}
 
 
-def make_loaders(data_root, category, image_size=128, batch_size=32, seed=42, val_fraction=0.15):
+def make_loaders(data_root, category, image_size=256, batch_size=32, seed=42, val_fraction=0.15):
     full_train = MVTecDataset(data_root, category, "train", image_size)
     count = len(full_train)
     if count < 2:

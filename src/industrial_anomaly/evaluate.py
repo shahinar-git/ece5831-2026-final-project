@@ -27,10 +27,9 @@ def evaluate(args):
     model.load_state_dict(checkpoint["model_state"])
     dataset = MVTecDataset(args.data_root, category, "test", checkpoint["image_size"])
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False)
-    output = collect_scores(model, loader, device, checkpoint["ssim_weight"])
-    output["images"] = np.stack([
-        dataset._image_tensor(Path(path)).permute(1, 2, 0).numpy() for path in output["paths"]
-    ])
+    output = collect_scores(
+        model, loader, device, checkpoint["ssim_weight"], include_examples=True
+    )
     metrics = evaluate_outputs(output, checkpoint["threshold"])
     report_dir = Path(args.report_dir)
     report_dir.mkdir(parents=True, exist_ok=True)
@@ -46,6 +45,7 @@ def evaluate(args):
         save_roc_plot(output["labels"], output["scores"], report_dir / "image_roc.png")
     print(json.dumps(metrics, indent=2))
     print(f"reports={report_dir.resolve()}")
+    return output, metrics
 
 
 def main():

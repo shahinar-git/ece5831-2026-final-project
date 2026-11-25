@@ -14,6 +14,9 @@ from .scoring import collect_scores
 
 
 def train(args):
+    noise_std = getattr(args, "noise_std", 0.02)
+    if not 0 <= noise_std <= 1:
+        raise ValueError("noise_std must be between 0 and 1")
     seed_everything(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
     train_loader, val_loader, _ = make_loaders(
@@ -32,7 +35,10 @@ def train(args):
         for batch in tqdm(train_loader, desc=f"epoch {epoch + 1}/{args.epochs}", leave=False):
             image = batch["image"].to(device)
             optimizer.zero_grad(set_to_none=True)
-            loss = criterion(model(image), image)
+            model_input = image
+            if noise_std > 0:
+                model_input = (image + noise_std * torch.randn_like(image)).clamp(0, 1)
+            loss = criterion(model(model_input), image)
             loss.backward()
             optimizer.step()
             total += loss.item() * image.size(0)
@@ -56,7 +62,7 @@ def train(args):
                 "model_state": model.state_dict(), "category": args.category,
                 "image_size": args.image_size, "base_channels": args.base_channels,
                 "threshold": threshold, "threshold_quantile": args.threshold_quantile,
-                "ssim_weight": args.ssim_weight, "seed": args.seed, "history": history,
+                "noise_std": noise_std, "ssim_weight": args.ssim_weight, "seed": args.seed, "history": history,
             }, output)
     print(f"saved={output} normal_threshold={threshold:.6f} device={device}")
 
@@ -65,15 +71,16 @@ def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-root", default="data/mvtec_anomaly_detection")
     parser.add_argument("--category", default="bottle")
-    parser.add_argument("--image-size", type=int, default=128)
+    parser.add_argument("--image-size", type=int, default=256)
     parser.add_argument("--base-channels", type=int, default=32)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument("--threshold-quantile", type=float, default=0.995)
     parser.add_argument("--ssim-weight", type=float, default=0.5)
+    parser.add_argument("--noise-std", type=float, default=0.02)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--output", default="checkpoints/bottle.pt")
+    parser.add_argument("--output", default="checkpoints/bottle_256.pt")
     parser.add_argument("--cpu", action="store_true")
     return parser
 

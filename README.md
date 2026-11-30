@@ -79,6 +79,10 @@ jupyter lab
 
 Run `00_setup_and_data.ipynb`, then `01_train_autoencoder.ipynb`, and finally `02_evaluate_and_report.ipynb`. They use the same package code as the CLI so the implementation stays in one place. Run the notebooks to generate dataset tables, reconstructions, test metrics, and per-defect results for the 256 × 256 experiment. The committed `reports/bottle/` artifacts are from the earlier 128 × 128 run. Re-run cells to refresh outputs after changing the data or experiment. The training notebook reuses an existing checkpoint by default; set `RUN_TRAINING = True` to train again. Notebooks expect dependencies installed and the dataset extracted as described above.
 
+## Kaggle results
+
+See the [Bottle experiment comparison](reports/README.md) for the baseline and three 256 × 256 runs, including the executed Kaggle notebook and recovered figures.
+
 ## Reproducibility and scope
 
 To measure whether denoising helps, train another 256 × 256 checkpoint with `--noise-std 0` and distinct checkpoint and report paths. Use the same seed, split, and validation quantile for both runs. Compare image ROC-AUC, recall, false positives, and per-defect detections on the held-out test split. Keep the threshold calibration on normal validation images.

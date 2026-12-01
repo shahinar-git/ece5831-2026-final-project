@@ -28,12 +28,16 @@ def residual_map(image: torch.Tensor, reconstruction: torch.Tensor, ssim_weight:
 
 
 @torch.no_grad()
-def collect_scores(model, loader, device, ssim_weight=0.5):
+def collect_scores(model, loader, device, ssim_weight=0.5, *, include_examples=False):
     model.eval()
     image_scores, labels, masks, maps, paths = [], [], [], [], []
+    images, reconstructions = [], []
     for batch in loader:
         image = batch["image"].to(device)
         reconstruction = model(image)
+        if include_examples:
+            images.extend(batch["image"].permute(0, 2, 3, 1).numpy())
+            reconstructions.extend(reconstruction.cpu().permute(0, 2, 3, 1).numpy())
         anomaly_map = residual_map(image, reconstruction, ssim_weight)
         # Proposal's image decision uses a single global mean-squared residual;
         # SSIM plus absolute difference is reserved for the localization map.
@@ -43,7 +47,11 @@ def collect_scores(model, loader, device, ssim_weight=0.5):
         masks.extend(batch["mask"].numpy())
         maps.extend(anomaly_map[:, 0].cpu().numpy())
         paths.extend(batch["path"])
-    return {
+    outputs = {
         "scores": np.asarray(image_scores), "labels": np.asarray(labels, dtype=int),
         "masks": np.asarray(masks)[:, 0], "maps": np.asarray(maps), "paths": paths,
     }
+    if include_examples:
+        outputs["images"] = np.asarray(images)
+        outputs["reconstructions"] = np.asarray(reconstructions)
+    return outputs

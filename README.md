@@ -51,22 +51,22 @@ python -m pip install -e ".[dev]"
 
 ## Run the reference experiment
 
-The default category is `bottle`; choose any category directory present in your MVTec AD copy. Images are resized to 128 × 128 by default, and the size is configurable (must be divisible by 16). The threshold is calibrated at the selected upper quantile of held-out fault-free training images.
+The default category is `bottle`; choose any category directory present in your MVTec AD copy. Images are resized to 256 × 256 by default, and the size is configurable (must be divisible by 16). The threshold is calibrated at the selected upper quantile of held-out fault-free training images.
 
 ```powershell
-anomaly-train --data-root data/mvtec_anomaly_detection --category bottle --epochs 100 --output checkpoints/bottle.pt
-anomaly-evaluate --data-root data/mvtec_anomaly_detection --checkpoint checkpoints/bottle.pt --report-dir reports/bottle
+anomaly-train --data-root data/mvtec_anomaly_detection --category bottle --epochs 100 --output checkpoints/bottle_256.pt
+anomaly-evaluate --data-root data/mvtec_anomaly_detection --checkpoint checkpoints/bottle_256.pt --report-dir reports/bottle_256
 ```
 
 Without installing the package, run from the repository root with `python -m` and set `PYTHONPATH=src` in PowerShell:
 
 ```powershell
 $env:PYTHONPATH = "src"
-python -m industrial_anomaly.train --category bottle --epochs 100 --output checkpoints/bottle.pt
-python -m industrial_anomaly.evaluate --checkpoint checkpoints/bottle.pt --report-dir reports/bottle
+python -m industrial_anomaly.train --category bottle --epochs 100 --output checkpoints/bottle_256.pt
+python -m industrial_anomaly.evaluate --checkpoint checkpoints/bottle_256.pt --report-dir reports/bottle_256
 ```
 
-Training saves the best validation-MSE model and its threshold to the checkpoint. Evaluation writes `metrics.json`, `predictions.csv`, an image-level ROC curve, and input/heatmap/ground-truth panels under the report directory. Image-level ROC-AUC uses the image MSE score; pixel-level ROC-AUC and average precision use the localization maps. The threshold is selected using normal validation data only, not test labels.
+Training adds Gaussian noise (standard deviation 0.02) to normal inputs and uses the clean images as reconstruction targets. Validation and test images are processed without added noise. Use `--noise-std 0` for a clean-input baseline at the same resolution. Training saves the best validation-MSE model and its threshold to the checkpoint. Evaluation writes `metrics.json`, `predictions.csv`, an image-level ROC curve, and input/reconstruction/residual-heatmap panels under the report directory. Image-level ROC-AUC uses the image MSE score; pixel-level ROC-AUC and average precision use the localization maps. The threshold is selected using normal validation data only, not test labels.
 
 ## Notebooks
 
@@ -77,9 +77,15 @@ Set-Location notebooks
 jupyter lab
 ```
 
-Run `00_setup_and_data.ipynb`, then `01_train_autoencoder.ipynb`, and finally `02_evaluate_and_report.ipynb`. They use the same package code as the CLI so the implementation stays in one place. The notebooks include embedded outputs from the bottle run: dataset tables and preprocessing visuals, learning curves and reconstructions, test metrics, ROC/precision-recall plots, per-defect results, and error examples. Re-run cells to refresh outputs after changing the data or experiment. The training notebook reuses an existing checkpoint by default; set `RUN_TRAINING = True` to train again. Notebooks expect dependencies installed and the dataset extracted as described above.
+Run `00_setup_and_data.ipynb`, then `01_train_autoencoder.ipynb`, and finally `02_evaluate_and_report.ipynb`. They use the same package code as the CLI so the implementation stays in one place. Run the notebooks to generate dataset tables, reconstructions, test metrics, and per-defect results for the 256 × 256 experiment. The committed `reports/bottle/` artifacts are from the earlier 128 × 128 run. Re-run cells to refresh outputs after changing the data or experiment. The training notebook reuses an existing checkpoint by default; set `RUN_TRAINING = True` to train again. Notebooks expect dependencies installed and the dataset extracted as described above.
+
+## Kaggle results
+
+See the [Bottle experiment comparison](reports/README.md) for the baseline and three 256 × 256 runs, including the executed Kaggle notebook and recovered figures.
 
 ## Reproducibility and scope
+
+To measure whether denoising helps, train another 256 × 256 checkpoint with `--noise-std 0` and distinct checkpoint and report paths. Use the same seed, split, and validation quantile for both runs. Compare image ROC-AUC, recall, false positives, and per-defect detections on the held-out test split. Keep the threshold calibration on normal validation images.
 
 The split and initial seeds are fixed by default (`42`), and the checkpoint records experiment settings and epoch history. The proposal describes a single high-contrast category; this scaffold runs one category per checkpoint. For a fair project report, record the category, image size, training duration, device, threshold quantile, and dataset split counts alongside the generated metrics.
 
@@ -93,4 +99,4 @@ python -m pytest
 
 ## Submission packaging
 
-Include the source package, notebooks (their executed outputs are embedded), README, `pyproject.toml`, configuration, tests, and the `reports/bottle/` results. Do not include the `.venv/` environment or the raw `data/` folder. The trained checkpoint in `checkpoints/` is regenerable and is excluded by default; include it only if the instructor specifically requests model weights. Python cache and package build metadata are generated locally and should also be omitted.
+Include the source package, notebooks with executed outputs from your run, README, `pyproject.toml`, configuration, tests, and the generated `reports/bottle_256/` results. Do not include the `.venv/` environment or the raw `data/` folder. The trained checkpoint in `checkpoints/` is regenerable and is excluded by default; include it only if the instructor specifically requests model weights. Python cache and package build metadata are generated locally and should also be omitted.

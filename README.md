@@ -2,13 +2,27 @@
 
 Convolutional autoencoder anomaly detection for one MVTec AD category. The model learns from fault-free training images only. At test time, a global mean squared reconstruction error gives an image-level anomaly score, and a blended SSIM dissimilarity plus absolute pixel residual produces a defect heatmap.
 
+## Project links
+
+All project deliverables are shared in one Google Drive folder, organized into three subdirectories.
+
+| Deliverable | Link |
+| --- | --- |
+| Presentation slides | [Drive: `presentation/`](https://drive.google.com/drive/folders/REPLACE_WITH_PRESENTATION_FOLDER_ID) |
+| Final report | [Drive: `report/`](https://drive.google.com/drive/folders/REPLACE_WITH_REPORT_FOLDER_ID) |
+| Dataset (MVTec AD, bottle category) | [Drive: `dataset/`](https://drive.google.com/drive/folders/REPLACE_WITH_DATASET_FOLDER_ID) |
+| Run-through notebook | [notebooks/final-project.ipynb](notebooks/final-project.ipynb) |
+
+The dataset is not bundled in this repository. The official MVTec AD download page is <https://www.mvtec.com/company/research/datasets/mvtec-ad>, and MVTec AD's own terms apply to the data.
+
 ## Project layout
 
 ```text
 pyproject.toml                         Package metadata and dependencies
 README.md                              Setup, run, and submission instructions
 configs/default.yaml                  Reference experiment settings
-notebooks/                             Guided setup, training, evaluation notebooks
+notebooks/                             Guided setup, training, evaluation notebooks, plus the Kaggle experiments notebook
+notebooks/final-project.ipynb          Start-to-finish walkthrough of how to run the project
 src/industrial_anomaly/data.py         MVTec AD loading and normal-only split
 src/industrial_anomaly/model.py        Convolutional encoder/decoder
 src/industrial_anomaly/scoring.py      MSE image scores and SSIM residual maps
@@ -17,7 +31,11 @@ src/industrial_anomaly/visualization.py Diagnostic panels and ROC figure
 src/industrial_anomaly/train.py        Training and normal-score calibration CLI
 src/industrial_anomaly/evaluate.py     Test evaluation and report generation CLI
 tests/                                 Unit tests for preprocessing, model, and metrics
-reports/bottle/                        Example metrics, predictions, plots, and panels
+reports/bottle/                        Example metrics, predictions, plots, and panels (128 × 128 baseline)
+reports/bottle_256/                    256 × 256 run with training noise
+reports/bottle_256_no_noise/           256 × 256 clean-input run (16×16 latent map)
+reports/bottle_256_no_noise_latent8/   256 × 256 clean-input run with pooled 8×8 latent map
+reports/README.md                      Bottle experiment comparison across the four runs
 ```
 
 ## Setup
@@ -70,6 +88,8 @@ Training adds Gaussian noise (standard deviation 0.02) to normal inputs and uses
 
 ## Notebooks
 
+For a single start-to-finish walkthrough (setup, data, training, evaluation, tests), open [`notebooks/final-project.ipynb`](notebooks/final-project.ipynb). The numbered notebooks below split the same steps into separate stages.
+
 After installing the package from the project root, start Jupyter from the `notebooks` folder so the notebooks' relative data/checkpoint paths resolve correctly:
 
 ```powershell
@@ -97,6 +117,6 @@ From the project root, run the focused checks with:
 python -m pytest
 ```
 
-## Submission packaging
+## Project packaging
 
 Include the source package, notebooks with executed outputs from your run, README, `pyproject.toml`, configuration, tests, and the generated `reports/bottle_256/` results. Do not include the `.venv/` environment or the raw `data/` folder. The trained checkpoint in `checkpoints/` is regenerable and is excluded by default; include it only if the instructor specifically requests model weights. Python cache and package build metadata are generated locally and should also be omitted.

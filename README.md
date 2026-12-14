@@ -29,7 +29,7 @@ All project deliverables are shared in one Google Drive folder, organized into t
 
 | Deliverable | Link |
 | --- | --- |
-| Presentation slides | [Drive: `presentation/`](https://drive.google.com/drive/folders/REPLACE_WITH_PRESENTATION_FOLDER_ID) |
+| Presentation slides | [Drive: `presentation/`](https://drive.google.com/drive/folders/1ggnqa8uDXD1tX_pzzOSXws9pUj78bWug) |
 | Final report | [Drive: `report/`](https://drive.google.com/drive/folders/REPLACE_WITH_REPORT_FOLDER_ID) |
 | Dataset (MVTec AD, bottle category) | [Drive: `dataset/`](https://drive.google.com/drive/folders/REPLACE_WITH_DATASET_FOLDER_ID) |
 | Run-through notebook | [notebooks/final-project.ipynb](notebooks/final-project.ipynb) |
